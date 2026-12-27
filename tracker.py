@@ -3,7 +3,11 @@
 # Work in order: Level 1 first, then 2, 3, 4, 5. Run "python check.py" any time.
 #
 # My plan:
-#
+# Level 1: Count unique check-in dates for each resolution.
+# Level 2: Calculate longest and current daily streaks.
+# Level 3: Calculate streaks with monthly freezes.
+# Level 4: Calculate weekly goal streaks.
+# Level 5: Clean messy logs and generate a report.
 
 from datetime import date, timedelta
 
@@ -13,7 +17,13 @@ from data import CHECKINS, GOALS, RAW_LOG, TODAY
 # -------- Level 1 --------
 # How many different days have a check in for this resolution.
 def days_done(checkins, resolution):
-    return None
+    dates = set()
+
+    for day, name in checkins:
+        if name == resolution:
+            dates.add(day)
+
+    return len(dates)
 
 
 # -------- Level 2 --------
