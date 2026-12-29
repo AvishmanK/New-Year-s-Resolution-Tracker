@@ -8,7 +8,7 @@
 # Level 3: Calculate streaks with monthly freezes.
 # Level 4: Calculate weekly goal streaks.
 # Level 5: Clean messy logs and generate a report.
-
+# Had ai help with planning code and guiding me and with debugging.
 from datetime import date, timedelta
 
 from data import CHECKINS, GOALS, RAW_LOG, TODAY
@@ -69,7 +69,47 @@ def daily_streaks(checkins, resolution, today):
 # -------- Level 3 --------
 # Same as Level 2, with one freeze per calendar month.
 def freeze_streaks(checkins, resolution, today):
-    return None
+    dates = set()
+
+    for day, name in checkins:
+        if name == resolution:
+            dates.add(date.fromisoformat(day))
+        
+    if len(dates) == 0:
+        return (0, 0)
+
+    first_date = min(dates)
+    today_date = date.fromisoformat(today)
+
+    if today_date in dates:
+        end_date = today_date
+
+    else:
+        end_date = today_date - timedelta(days=1)
+
+    streak = 0
+    longest = 0
+    used_freezes = set()
+
+    current_date = first_date
+
+    while current_date <= end_date:
+        if current_date in dates:
+            streak += 1
+            longest = max(longest, streak)
+
+        else:
+            month = (current_date.year, current_date.month)
+
+            if month not in used_freezes:
+                used_freezes.add(month)
+
+            else:
+                streak = 0
+        
+        current_date += timedelta(days = 1)
+
+    return (longest, streak)
 
 
 # -------- Level 4 --------
