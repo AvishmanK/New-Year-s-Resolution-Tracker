@@ -165,12 +165,105 @@ def weekly_streaks(checkins, resolution, per_week, today):
 # -------- Level 5 --------
 # Turn the messy log into check ins. Returns (checkins, bad_lines).
 def clean_log(lines, goals, today):
-    return None
+    checkins = []
+    bad_lines = []
 
+    today_date = date.fromisoformat(today)
+
+    for line_number, line in enumerate(lines, start=1):
+        parts = line.split(",")
+
+        if len(parts) != 2:
+            bad_lines.append(line_number)
+            continue
+
+        date_text = parts[0].strip().lower()
+        resolution = parts[1].strip().lower()
+
+        if resolution not in goals:
+            bad_lines.append(line_number)
+            continue
+
+       
+        if date_text == "undo":
+            found = False
+
+            for i in range(len(checkins) - 1, -1, -1):
+                if checkins[i][1] == resolution:
+                    del checkins[i]
+                    found = True
+                    break
+
+            if not found:
+                bad_lines.append(line_number)
+
+            continue
+
+        
+        try:
+            if "/" in date_text:
+                month, day, year = date_text.split("/")
+
+                if len(year) != 4:
+                    raise ValueError
+
+                checkin_date = date(
+                    int(year), int(month), int(day)
+                )
+
+            elif "-" in date_text:
+                year, month, day = date_text.split("-")
+
+                if len(year) != 4 or len(month) != 2 or len(day) != 2:
+                    raise ValueError
+
+                checkin_date = date(
+                    int(year), int(month), int(day)
+                )
+
+            else:
+                raise ValueError
+
+        except ValueError:
+            bad_lines.append(line_number)
+            continue
+
+        if checkin_date > today_date:
+            bad_lines.append(line_number)
+            continue
+
+        checkins.append((checkin_date.isoformat(), resolution))
+
+    return (checkins, bad_lines)
 
 # One row per resolution: (resolution, days, longest, current, unit).
 def report(lines, goals, today):
-    return None
+    checkins, bad_lines = clean_log(lines, goals, today)
+
+    results = []
+
+    for resolution, goal in goals.items():
+        days = days_done(checkins, resolution)
+
+        if goal == "daily":
+            longest, current = freeze_streaks(
+                checkins, resolution, today
+            )
+            unit = "days"
+        
+        else:
+            longest, current = weekly_streaks(
+                checkins, resolution, goal, today
+            )
+            unit = "weeks"
+
+        results.append(
+            (resolution, days, longest, current, unit)
+        )
+
+    results.sort(key=lambda row: (-row[1], row[0]))
+
+    return results
 
 
 if __name__ == "__main__":
